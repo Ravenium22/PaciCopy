@@ -1,5 +1,13 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Project Brand
+
+Brand: PaciCopy (domain: https://pacicopy.xyz)
+
+## Routes
+
+- `/faq` — FAQ page with a step-by-step guide on generating your Pacifica PRIVATE KEY (Pacifica UI → API Keys → Generate → Copy PRIVATE KEY → paste into this website when prompted).
+
 ## Getting Started
 
 First, run the development server:

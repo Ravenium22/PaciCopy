@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
     // Proxy Pacifica API to avoid CORS and centralize base URL
     const base = process.env.NEXT_PUBLIC_PACIFICA_API_URL || 'https://api.pacifica.fi/api/v1';
     return [
+      // Ensure browsers fetching /favicon.ico get the latest icon
+      {
+        source: '/favicon.ico',
+        destination: '/icon.png?v=2',
+      },
       {
         source: '/pacifica/:path*',
         destination: `${base}/:path*`,

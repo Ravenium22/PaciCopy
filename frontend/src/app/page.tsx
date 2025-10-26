@@ -30,9 +30,9 @@ export default function HomePage() {
       <Navbar />
 
       <div className="container mx-auto px-4 py-24 flex flex-col items-center text-center">
-        <h1 className="text-4xl md:text-5xl font-bold text-slate-100 mb-4">Start Copy Trading</h1>
+        <h1 className="text-4xl md:text-5xl font-bold text-slate-100 mb-4">PaciCopy — Calm waters. Strong signals.</h1>
         <p className="text-slate-400 max-w-2xl mb-8">
-          Connect your wallet to continue. We&apos;ll check your approval status automatically.
+          Copy elite traders on Pacifica with seamless execution. Connect your wallet to continue — we&apos;ll check your approval status automatically.
         </p>
 
         <WalletMultiButton className="!px-6 !py-3 !text-base !bg-gradient-to-r !from-purple-500 !to-blue-500 hover:!from-purple-600 hover:!to-blue-600 !transition-all">
@@ -48,7 +48,7 @@ export default function HomePage() {
                 ) : (
                   <Alert className="mt-8 bg-slate-900/50 border-slate-800">
                     <AlertDescription className="text-slate-400">
-                      You&apos;re almost there. Please use the popup to sign up via our referral link and request access.
+                      You&apos;re almost there. Sign up on Pacifica via our referral link and request access to start copying.
                     </AlertDescription>
                   </Alert>
                 )

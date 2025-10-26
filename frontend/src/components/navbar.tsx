@@ -12,9 +12,9 @@ export function Navbar() {
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-blue-500" />
+            <img src="/icon.png?v=2" alt="PaciCopy logo" className="w-8 h-8" />
             <span className="text-xl font-bold text-slate-100">
-              Pacifica Copy Trading
+              PaciCopy
             </span>
           </Link>
 
@@ -24,6 +24,12 @@ export function Navbar() {
               className="text-slate-300 hover:text-slate-100 transition-colors"
             >
               Leaderboard
+            </Link>
+            <Link
+              href="/faq"
+              className="text-slate-300 hover:text-slate-100 transition-colors"
+            >
+              FAQ
             </Link>
             {publicKey && (
               <>
