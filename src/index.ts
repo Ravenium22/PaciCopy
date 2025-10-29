@@ -19,30 +19,43 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware
+// Note: CORS origins must not have trailing slashes, so we strip them
+const getFrontendOrigin = () => {
+  if (process.env.NODE_ENV !== 'production') {
+    return true; // allow all origins in development
+  }
+  const url = process.env.FRONTEND_URL;
+  if (!url) {
+    console.error('[CORS] FRONTEND_URL not set in production! CORS will block all requests.');
+    return false; // block all if not configured
+  }
+  // Remove trailing slash if present (CORS origins never have trailing slashes)
+  return url.replace(/\/$/, '');
+};
+
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production'
-    ? process.env.FRONTEND_URL
-    : true, // allow all origins in development
+  origin: getFrontendOrigin(),
   credentials: true
 }));
 app.use(express.json());
 
-// Simple Basic Auth for admin endpoints
+// Admin authentication for data dashboard
 const ADMIN_USER = process.env.ADMIN_USER;
 const ADMIN_PASS = process.env.ADMIN_PASS;
 
 function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
   if (!ADMIN_USER || !ADMIN_PASS) {
-    // If not configured, block access in production to avoid exposing admin
+    // If not configured, allow in dev but block in production
     if (process.env.NODE_ENV === 'production') {
       return res.status(503).send('Admin authentication not configured');
     }
-    return next(); // allow in dev when not configured
+    console.warn('[Admin] Auth not configured - allowing access in development mode');
+    return next();
   }
 
   const auth = req.headers['authorization'];
   if (!auth || !auth.startsWith('Basic ')) {
-    res.setHeader('WWW-Authenticate', 'Basic realm="Admin"');
+    res.setHeader('WWW-Authenticate', 'Basic realm="Admin Dashboard"');
     return res.status(401).send('Authentication required');
   }
 
@@ -56,7 +69,7 @@ function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
     return next();
   }
 
-  res.setHeader('WWW-Authenticate', 'Basic realm="Admin"');
+  res.setHeader('WWW-Authenticate', 'Basic realm="Admin Dashboard"');
   return res.status(401).send('Invalid credentials');
 }
 
@@ -131,35 +144,16 @@ app.patch('/api/traders/:id/approve', async (req: Request, res: Response) => {
   }
 });
 
-// Copy trading request endpoints
+// Copy trading request endpoints (deprecated - no longer needed with open access)
 app.post('/api/copy/request', async (req: Request, res: Response) => {
   try {
-    const { wallet_address, signature, timestamp } = req.body;
+    const { wallet_address } = req.body;
 
     if (!wallet_address) {
       return res.status(400).json({ error: 'wallet_address is required' });
     }
 
-    // Require signature + fresh timestamp to verify wallet ownership and prevent replay
-    if (!signature || !timestamp) {
-      return res.status(400).json({ error: 'signature and timestamp are required' });
-    }
-
-    if (!isRecentTimestamp(Number(timestamp))) {
-      return res.status(400).json({ error: 'timestamp is too old or invalid' });
-    }
-
-    const message = JSON.stringify({
-      type: 'copy_approval_request',
-      wallet_address,
-      timestamp: Number(timestamp)
-    });
-
-    const ok = verifySolanaSignature(message, String(signature), String(wallet_address));
-    if (!ok) {
-      return res.status(401).json({ error: 'invalid signature' });
-    }
-
+    // No signature verification needed - open access
     // Check if already exists
     const existing = await Trader.findOne({ where: { wallet_address } });
     if (existing) {
@@ -169,17 +163,18 @@ app.post('/api/copy/request', async (req: Request, res: Response) => {
       });
     }
 
-    // Create new approval request
+    // Create new approval request (auto-approved)
     const trader = await Trader.create({
       wallet_address,
-      is_approved: false,
-      requested_at: new Date()
+      is_approved: true,
+      requested_at: new Date(),
+      approved_at: new Date()
     });
 
     res.status(201).json({
-      message: 'Approval request created',
+      message: 'Access granted',
       wallet: formatWallet(wallet_address),
-      status: 'pending'
+      status: 'approved'
     });
   } catch (error) {
     console.error('[API] Copy request error:', error);
@@ -314,15 +309,6 @@ app.post('/api/copy/create', async (req: Request, res: Response) => {
           });
         }
       }
-    }
-
-    // Check if user is approved
-    const trader = await Trader.findOne({ where: { wallet_address: user_wallet } });
-    if (!trader || !trader.is_approved) {
-      return res.status(403).json({
-        error: 'User wallet must be approved first',
-        message: 'Please request approval at /api/copy/request'
-      });
     }
 
     // Encrypt API key
@@ -640,106 +626,91 @@ app.get('/admin', requireAdminAuth, (req: Request, res: Response) => {
   res.sendFile(fileToServe);
 });
 
-// Admin endpoints
-app.get('/admin/pending', requireAdminAuth, async (req: Request, res: Response) => {
+// Admin data dashboard endpoints
+app.get('/admin/api/users', requireAdminAuth, async (req: Request, res: Response) => {
   try {
-    const pending = await Trader.findAll({
-      where: { is_approved: false },
-      order: [['requested_at', 'DESC']]
+    const traders = await Trader.findAll({
+      order: [['created_at', 'DESC']]
     });
 
-    const formattedPending = pending.map(trader => ({
+    const formattedUsers = traders.map(trader => ({
       id: trader.id,
       wallet: formatWallet(trader.wallet_address),
-      requested_at: trader.requested_at,
-      notes: trader.notes
-    }));
-
-    res.json(formattedPending);
-  } catch (error) {
-    console.error('[Admin] Failed to fetch pending:', error);
-    res.status(500).json({ error: 'Failed to fetch pending requests' });
-  }
-});
-
-app.get('/admin/approved', requireAdminAuth, async (req: Request, res: Response) => {
-  try {
-    const approved = await Trader.findAll({
-      where: { is_approved: true },
-      order: [['approved_at', 'DESC']]
-    });
-
-    const formattedApproved = approved.map(trader => ({
-      id: trader.id,
-      wallet: formatWallet(trader.wallet_address),
+      full_wallet: trader.wallet_address,
+      is_approved: trader.is_approved,
       requested_at: trader.requested_at,
       approved_at: trader.approved_at,
       notes: trader.notes
     }));
 
-    res.json(formattedApproved);
+    res.json({
+      count: formattedUsers.length,
+      users: formattedUsers
+    });
   } catch (error) {
-    console.error('[Admin] Failed to fetch approved:', error);
-    res.status(500).json({ error: 'Failed to fetch approved wallets' });
+    console.error('[Admin] Failed to fetch users:', error);
+    res.status(500).json({ error: 'Failed to fetch users' });
   }
 });
 
-app.post('/admin/approve/:wallet', requireAdminAuth, async (req: Request, res: Response) => {
+app.get('/admin/api/relationships', requireAdminAuth, async (req: Request, res: Response) => {
   try {
-    const { wallet } = req.params;
-    const { notes } = req.body;
+    const relationships = await CopyRelationship.findAll({
+      order: [['created_at', 'DESC']]
+    });
 
-    const trader = await Trader.findOne({ where: { wallet_address: wallet } });
-
-    if (!trader) {
-      return res.status(404).json({ error: 'Trader not found' });
-    }
-
-    if (trader.is_approved) {
-      return res.status(400).json({ error: 'Trader already approved' });
-    }
-
-    trader.is_approved = true;
-    trader.approved_at = new Date();
-    if (notes) {
-      trader.notes = notes;
-    }
-    await trader.save();
-
-    console.log(`[Admin] Approved wallet: ${formatWallet(wallet).first_4}...${formatWallet(wallet).last_4}`);
+    const formattedRelationships = relationships.map(rel => ({
+      id: rel.id,
+      user_wallet: formatWallet(rel.user_wallet),
+      user_wallet_full: rel.user_wallet,
+      master_wallet: formatWallet(rel.master_wallet),
+      master_wallet_full: rel.master_wallet,
+      sizing_method: rel.sizing_method,
+      sizing_value: rel.sizing_value,
+      max_position_cap: rel.max_position_cap,
+      symbols: rel.symbols,
+      is_active: rel.is_active,
+      custom_leverage: rel.custom_leverage,
+      max_total_exposure: rel.max_total_exposure,
+      symbol_multipliers: rel.symbol_multipliers,
+      created_at: rel.created_at,
+      updated_at: rel.updated_at
+    }));
 
     res.json({
-      message: 'Wallet approved',
-      wallet: formatWallet(wallet),
-      approved_at: trader.approved_at
+      count: formattedRelationships.length,
+      active_count: formattedRelationships.filter(r => r.is_active).length,
+      relationships: formattedRelationships
     });
   } catch (error) {
-    console.error('[Admin] Failed to approve:', error);
-    res.status(500).json({ error: 'Failed to approve wallet' });
+    console.error('[Admin] Failed to fetch relationships:', error);
+    res.status(500).json({ error: 'Failed to fetch relationships' });
   }
 });
 
-app.post('/admin/deny/:wallet', requireAdminAuth, async (req: Request, res: Response) => {
+app.get('/admin/api/stats', requireAdminAuth, async (req: Request, res: Response) => {
   try {
-    const { wallet } = req.params;
+    const totalUsers = await Trader.count();
+    const totalRelationships = await CopyRelationship.count();
+    const activeRelationships = await CopyRelationship.count({ where: { is_active: true } });
 
-    const trader = await Trader.findOne({ where: { wallet_address: wallet } });
-
-    if (!trader) {
-      return res.status(404).json({ error: 'Trader not found' });
-    }
-
-    await trader.destroy();
-
-    console.log(`[Admin] Denied wallet: ${formatWallet(wallet).first_4}...${formatWallet(wallet).last_4}`);
+    // Get unique master wallets being followed
+    const relationships = await CopyRelationship.findAll({
+      where: { is_active: true },
+      attributes: ['master_wallet']
+    });
+    const uniqueMasters = new Set(relationships.map(r => r.master_wallet));
 
     res.json({
-      message: 'Wallet denied and removed',
-      wallet: formatWallet(wallet)
+      total_users: totalUsers,
+      total_relationships: totalRelationships,
+      active_relationships: activeRelationships,
+      inactive_relationships: totalRelationships - activeRelationships,
+      unique_masters_followed: uniqueMasters.size
     });
   } catch (error) {
-    console.error('[Admin] Failed to deny:', error);
-    res.status(500).json({ error: 'Failed to deny wallet' });
+    console.error('[Admin] Failed to fetch stats:', error);
+    res.status(500).json({ error: 'Failed to fetch stats' });
   }
 });
 

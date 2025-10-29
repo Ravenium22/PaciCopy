@@ -1,7 +1,9 @@
 {
-  "name": "frontend",
+  "name": "pacifica-copy-trading-frontend",
   "version": "0.1.0",
   "private": true,
+  "license": "SEE LICENSE IN ../LICENSE",
+  "description": "Frontend for Pacifica Copy Trading Bot - Source-available for personal use only",
   "scripts": {
     "dev": "next dev",
     "dev:3001": "next dev -p 3001",

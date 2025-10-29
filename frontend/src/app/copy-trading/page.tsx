@@ -3,7 +3,6 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { Navbar } from '@/components/navbar';
-import { ApprovalCheck } from '@/components/approval-check';
 import { CreateRelationshipForm } from '@/components/create-relationship-form';
 import { RelationshipsList } from '@/components/relationships-list';
 import { PositionsTable } from '@/components/positions-table';
@@ -98,33 +97,14 @@ function CopyTradingInner() {
 
           {/* Configure Tab */}
           <TabsContent value="configure" className="space-y-6">
-            <ApprovalCheck>
-              {(approved) => (
-                <>
-                  {approved ? (
-                    <>
-                      <CreateRelationshipForm onSuccess={handleRelationshipCreated} initialMasterWallet={initialMaster} />
+            <CreateRelationshipForm onSuccess={handleRelationshipCreated} initialMasterWallet={initialMaster} />
 
-                      <Card className="bg-slate-900/50 backdrop-blur border-slate-800 p-6 rounded-xl">
-                        <h3 className="text-xl font-semibold text-slate-100 mb-4">
-                          Your Relationships
-                        </h3>
-                        <RelationshipsList refreshTrigger={refreshTrigger} />
-                      </Card>
-                    </>
-                  ) : (
-                    <Card className="bg-slate-900/50 backdrop-blur border-slate-800 p-6 rounded-xl">
-                      <Alert className="bg-slate-800/50 border-slate-700">
-                        <AlertDescription className="text-slate-400">
-                          You need to be approved to create copy relationships. Please follow the
-                          approval process.
-                        </AlertDescription>
-                      </Alert>
-                    </Card>
-                  )}
-                </>
-              )}
-            </ApprovalCheck>
+            <Card className="bg-slate-900/50 backdrop-blur border-slate-800 p-6 rounded-xl">
+              <h3 className="text-xl font-semibold text-slate-100 mb-4">
+                Your Relationships
+              </h3>
+              <RelationshipsList refreshTrigger={refreshTrigger} />
+            </Card>
           </TabsContent>
 
           {/* Activity Tab */}

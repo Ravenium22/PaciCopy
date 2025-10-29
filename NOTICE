@@ -1,0 +1,43 @@
+PACIFICA COPY TRADING BOT
+Copyright (c) 2025 Pacifica Trading Bot Contributors
+
+This software and associated documentation files (the "Software") are
+provided under a source-available license.
+
+===============================================================================
+
+USAGE RESTRICTIONS NOTICE
+
+This software is NOT open source in the traditional sense. While the source
+code is publicly available for viewing and learning, there are significant
+restrictions on how you may use it:
+
+PERMITTED:
+  ✓ View and study the source code
+  ✓ Modify for personal/educational purposes
+  ✓ Deploy for your own personal use
+  ✓ Contribute improvements back to this repository
+
+PROHIBITED:
+  ✗ Publishing or hosting as a public service for others
+  ✗ Commercial use or monetization
+  ✗ Redistribution as your own product
+  ✗ Removing or modifying this notice
+
+===============================================================================
+
+IMPORTANT: By using, copying, modifying, or distributing this software, you
+agree to be bound by the terms of the LICENSE file included with this
+distribution.
+
+For questions about licensing or commercial use, please contact the project
+maintainers.
+
+===============================================================================
+
+THIRD-PARTY NOTICES
+
+This software may include or depend upon third-party open source packages
+with their own licenses. See package.json and node_modules for details.
+
+===============================================================================

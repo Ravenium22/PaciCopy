@@ -14,10 +14,10 @@
     "migrate:up": "ts-node src/database/migrate.ts up",
     "migrate:down": "ts-node src/database/migrate.ts down"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "keywords": ["pacifica", "copy-trading", "solana", "trading-bot", "dex"],
+  "author": "Pacifica Trading Bot Contributors",
+  "license": "SEE LICENSE IN LICENSE",
+  "description": "Source-available copy trading bot for Pacifica DEX. View, learn, and use personally - not for commercial redistribution.",
   "engines": {
     "node": ">=18"
   },

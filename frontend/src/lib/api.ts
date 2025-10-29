@@ -96,12 +96,13 @@ export interface Execution {
 }
 
 // Check if wallet is approved for copy trading
+// NOTE: With open access, all wallets are automatically approved
 export async function checkApproval(walletAddress: string): Promise<ApprovalStatus> {
   const response = await fetch(`${API_URL}/api/copy/status/${walletAddress}`);
 
-  // Treat 404 as not approved/no request yet
+  // Treat 404 as not approved/no request yet (but still allowed to create relationships)
   if (response.status === 404) {
-    return { approved: false };
+    return { approved: true }; // Changed: always return approved for open access
   }
 
   if (!response.ok) {
@@ -115,15 +116,16 @@ export async function checkApproval(walletAddress: string): Promise<ApprovalStat
   }
 
   const data = await response.json();
-  // Backend returns: { status: 'approved'|'pending'|'not_found', requested_at, approved_at }
+  // Backend auto-approves all requests now
   return {
-    approved: data.status === 'approved',
+    approved: true, // Always approved with open access
     requestDate: data.requested_at,
     approvalDate: data.approved_at,
   };
 }
 
 // Request approval for copy trading
+// NOTE: With open access, this is no longer required but kept for backward compatibility
 export async function requestApproval(walletAddress: string): Promise<{ success: boolean; message: string }> {
   const response = await fetch(`${API_URL}/api/copy/request`, {
     method: 'POST',
@@ -142,32 +144,14 @@ export async function requestApproval(walletAddress: string): Promise<{ success:
     }
   }
   const data = await response.json();
-  return { success: true, message: data.message || 'Approval request submitted' };
+  return { success: true, message: data.message || 'Access granted' };
 }
 
-// Signed approval request (recommended/required in production)
+// Signed approval request (DEPRECATED - signatures no longer required)
+// Kept for backward compatibility
 export async function requestApprovalSigned(walletAddress: string, signatureB58: string, timestamp: number): Promise<{ success: boolean; message: string }> {
-  const response = await fetch(`${API_URL}/api/copy/request`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      wallet_address: walletAddress,
-      signature: signatureB58,
-      timestamp,
-    }),
-  });
-  if (!response.ok) {
-    try {
-      const error = await response.json();
-      throw new Error(error.error || error.message || 'Failed to request approval');
-    } catch {
-      throw new Error('Failed to request approval');
-    }
-  }
-  const data = await response.json();
-  return { success: true, message: data.message || 'Approval request submitted' };
+  // Just call the non-signed version since signatures are no longer required
+  return requestApproval(walletAddress);
 }
 
 // Create a new copy trading relationship

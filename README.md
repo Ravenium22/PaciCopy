@@ -1,6 +1,32 @@
 # Pacifica Copy Trading Bot
 
+> **⚠️ Source-Available License** - This project is open for learning and personal use but **NOT for commercial redistribution**. Read the [LICENSE](./LICENSE) before using.
+
 A TypeScript-based copy trading bot foundation for the Pacifica decentralized exchange. This bot monitors a master wallet's trades via WebSocket and can replicate them using the REST API with Ed25519 signing.
+
+## Open Source - Source Available License
+
+This project is **source-available** for learning, modification, and personal use:
+- ✅ No trader approval required
+- ✅ No signature verification needed for copy requests
+- ✅ Direct copy relationship creation
+- ✅ View and modify the code freely
+
+### ⚠️ Usage Restrictions
+
+**You MAY:**
+- View, study, and learn from the code
+- Fork and modify for personal/educational use
+- Contribute improvements back to this repository
+- Deploy for personal, non-commercial use
+
+**You MAY NOT:**
+- Publish, deploy, or host this as a public service for others
+- Commercialize or monetize this software
+- Remove or modify license/attribution notices
+- Redistribute as your own product
+
+See [LICENSE](./LICENSE) for full legal terms.
 
 ## Features
 
@@ -83,6 +109,10 @@ PORT=3000
 
 # Replication Settings
 POSITION_MULTIPLIER=0.5  # Copy trades at 50% of master size
+
+# Admin Dashboard Authentication
+ADMIN_USER=admin
+ADMIN_PASS=your_secure_password_here
 ```
 
 ## Usage
@@ -98,9 +128,84 @@ npm run build
 npm start
 ```
 
+## Production Deployment
+
+### Backend Environment Variables
+
+**CRITICAL**: Set these environment variables on your production backend server to avoid CORS errors:
+
+```env
+# Set NODE_ENV to 'production'
+NODE_ENV=production
+
+# Set FRONTEND_URL to your actual frontend domain (e.g., https://yourdomain.com)
+# The backend will ONLY accept requests from this origin in production
+FRONTEND_URL=https://yourdomain.com
+
+# Other required variables
+DATABASE_URL=postgresql://username:password@host:5432/dbname
+PACIFICA_WS_URL=wss://ws.pacifica.fi/ws
+PACIFICA_API_URL=https://api.pacifica.fi/api/v1
+PORT=3000
+ENCRYPTION_KEY=your_32_char_key_here
+```
+
+### Frontend Environment Variables
+
+Set these environment variables when building/deploying your Next.js frontend:
+
+```env
+# Set this to your backend API URL (e.g., https://api.yourdomain.com)
+NEXT_PUBLIC_API_URL=https://api.yourdomain.com
+
+# Pacifica API URL (usually stays the same)
+NEXT_PUBLIC_PACIFICA_API_URL=https://api.pacifica.fi/api/v1
+```
+
+### Common Deployment Issues
+
+**"Failed to fetch" or CORS errors:**
+- Verify `NODE_ENV=production` is set on the backend
+- Verify `FRONTEND_URL` on backend matches your frontend domain exactly (including protocol)
+- Verify `NEXT_PUBLIC_API_URL` on frontend points to your backend URL
+- Check that both domains use HTTPS in production
+- Ensure the backend server is actually running and accessible
+
 ### Run Database Tests
 ```bash
 npm run test:db
+```
+
+## Admin Data Dashboard
+
+A protected data dashboard is available at `/admin` to monitor:
+
+**Features:**
+- 📊 Real-time statistics overview
+  - Total users
+  - Active/inactive copy relationships
+  - Unique master wallets being followed
+- 🔄 Active copy relationships table
+  - User and master wallet addresses
+  - Sizing methods and values
+  - Relationship status
+  - Creation timestamps
+- 👥 All registered users
+  - Wallet addresses (click to copy)
+  - Approval status
+  - Registration timestamps
+
+**Access:**
+1. Navigate to `http://localhost:3000/admin` (or your production URL)
+2. Enter admin credentials (ADMIN_USER/ADMIN_PASS from .env)
+3. Dashboard auto-refreshes every 30 seconds
+
+**API Endpoints:**
+```
+GET  /admin                    - Dashboard HTML (requires auth)
+GET  /admin/api/stats         - Statistics summary (requires auth)
+GET  /admin/api/users         - All users list (requires auth)
+GET  /admin/api/relationships - All relationships (requires auth)
 ```
 
 ## API Reference
@@ -226,6 +331,9 @@ See [TESTING.md](./TESTING.md) for the complete testing checklist covering:
 - **Validate all trade amounts** before replication
 - **Test with small amounts** first
 - **Monitor for API changes** on Pacifica
+- **Secure admin credentials** - Change default ADMIN_USER/ADMIN_PASS in production
+- **API keys are encrypted** in the database but ensure DATABASE_URL is secured
+- **Database access** should be restricted to trusted IPs in production
 
 ## Trade Replication
 
@@ -255,14 +363,28 @@ npm run dev
 To enhance the copy trading bot:
 
 1. ✅ ~~Basic trade replication~~ (DONE)
-2. Check if trader is approved in database before replicating
+2. ✅ ~~Check if trader is approved~~ (REMOVED - open access)
 3. Add advanced position sizing (based on account equity, risk %)
 4. Implement position limits (max position size, daily limits)
 5. Add trade history logging to database
 6. Implement stop-loss and take-profit logic
 7. Add notifications (Discord/Telegram alerts)
 8. Performance tracking and analytics
+9. Optional: Add authentication middleware for production deployments
+
+## Contributing
+
+We welcome contributions! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
+
+**Quick Summary:**
+- 🐛 Bug fixes and improvements are welcome
+- 💡 Open an issue before starting major changes
+- 📝 Follow existing code style and patterns
+- ✅ Test your changes thoroughly
+- 📄 By contributing, you agree to the [LICENSE](./LICENSE) terms
 
 ## License
 
-ISC
+This project is licensed under a **Custom Source-Available License** - see the [LICENSE](./LICENSE) file for details.
+
+**TL;DR:** Free to view, learn from, and use personally. Not permitted to publish or commercialize.
